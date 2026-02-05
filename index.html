@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Anusha 💖</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff3366;
+            --glass: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --shadow: 0 25px 50px -12px rgba(255, 51, 102, 0.25);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(-45deg, #ff9a9e, #fad0c4, #ffd1ff, #a18cd1);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #particle-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 40px 25px;
+            border-radius: 40px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            width: 88%;
+            max-width: 380px;
+            position: relative;
+            z-index: 10;
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        .gif-area {
+            width: 100%; height: 240px;
+            border-radius: 30px; overflow: hidden;
+            margin-bottom: 25px;
+            background: rgba(255,255,255,0.5);
+            display: flex; align-items: center; justify-content: center;
+        }
+        
+        .gif-area img { width: 100%; height: 100%; object-fit: cover; }
+
+        h1 {
+            color: #ff2e63; font-size: 2rem; margin: 0 0 12px; font-weight: 900;
+            background: linear-gradient(45deg, #ff2e63, #ff6b81);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle { color: #666; font-size: 1.1rem; margin-bottom: 35px; font-weight: 600; }
+
+        .btn-container {
+            display: flex; justify-content: center; gap: 16px;
+            position: relative; width: 100%;
+        }
+
+        button {
+            padding: 18px 32px; border-radius: 100px; border: none;
+            font-size: 1.1rem; font-weight: 800; cursor: pointer;
+            font-family: 'Outfit', sans-serif; min-width: 120px;
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #ff3366 0%, #ff6b81 100%);
+            color: white;
+            box-shadow: 0 10px 25px rgba(255, 51, 102, 0.4);
+            z-index: 10;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        .btn-no {
+            background: white; color: #ff3366;
+            z-index: 99999;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 2px solid #fff0f3;
+            /* PERFORMANCE OPTIMIZATIONS */
+            will-change: left, top;
+            transition: left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                        top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .spacer { width: 120px; height: 60px; visibility: hidden; }
+        .hidden { display: none; }
+
+        @media (max-width: 400px) {
+            h1 { font-size: 1.7rem; }
+            .card { padding: 30px 20px; }
+            button { font-size: 1rem; padding: 14px 24px; min-width: 100px; }
+            .spacer { width: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="card" id="questionCard">
+        <div class="gif-area">
+            <img src="https://media1.tenor.com/m/wTZGHRmzatcAAAAd/sooo-big.gif" alt="Cute Bear Asking">
+        </div>
+        
+        <h1>Will you be my Valentine,<br>Anusha? 🌹</h1>
+        <div class="subtitle">I promise to buy you food 🍟</div>
+
+        <div class="btn-container" id="btnContainer">
+            <button class="btn-yes" id="yesBtn">YES! ❤️</button>
+            <button class="btn-no" id="noBtn">No</button>
+        </div>
+    </div>
+
+    <div class="card hidden" id="successCard">
+        <div class="gif-area">
+            <img src="https://media1.tenor.com/m/925Kr1BenuEAAAAC/love-fry.gif" alt="Celebration">
+        </div>
+        <h1>YAYYYY!! 🎉💖</h1>
+        <div class="subtitle">Best decision ever! See you soon 🥰</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        // --- PERFORMANCE OPTIMIZED PARTICLE ENGINE ---
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        // Reduce particle count on mobile for FPS boost
+        const isMobile = window.innerWidth < 768;
+        const particleCount = isMobile ? 25 : 50; 
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 15 + 5;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * 0.5 - 0.25;
+                this.opacity = Math.random() * 0.5 + 0.1;
+                this.symbol = ['❤', '✨'][Math.floor(Math.random() * 2)];
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > width) this.speedX *= -1;
+                if (this.y < 0 || this.y > height) this.speedY *= -1;
+            }
+            draw() {
+                ctx.globalAlpha = this.opacity;
+                ctx.font = `${this.size}px Arial`;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(this.symbol, this.x, this.y);
+            }
+        }
+
+        const particles = Array.from({ length: particleCount }, () => new Particle());
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+
+        // --- LOGIC ---
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const questionCard = document.getElementById('questionCard');
+        const successCard = document.getElementById('successCard');
+        const btnContainer = document.getElementById('btnContainer');
+
+        let isRunningAway = false;
+        let isMoving = false; // COOLDOWN FLAG (Prevents Lag)
+
+        const noTexts = ["Are you sure? 🥺", "Don't do this 😣", "My heart... 💔", "Pwease? 🌸", "Just click Yes! 💖"];
+
+        function runAway() {
+            if (isMoving) return; // Stop if already moving (Fixes Lag)
+
+            // A. Move to Body (Nuclear Option)
+            if (!isRunningAway) {
+                const spacer = document.createElement('div');
+                spacer.className = 'spacer';
+                btnContainer.appendChild(spacer);
+                
+                const rect = noBtn.getBoundingClientRect();
+                document.body.appendChild(noBtn);
+                
+                noBtn.style.position = 'fixed';
+                noBtn.style.left = rect.left + 'px';
+                noBtn.style.top = rect.top + 'px';
+                noBtn.style.width = rect.width + 'px';
+                isRunningAway = true;
+            }
+
+            // B. Calculate Safe Position
+            const viewportW = window.innerWidth;
+            const viewportH = window.innerHeight;
+            const btnW = noBtn.offsetWidth;
+            const btnH = noBtn.offsetHeight;
+            const margin = 40;
+
+            const maxLeft = viewportW - btnW - margin;
+            const maxTop = viewportH - btnH - margin;
+
+            const newLeft = margin + Math.random() * (maxLeft - margin);
+            const newTop = margin + Math.random() * (maxTop - margin);
+
+            // C. Apply Move
+            noBtn.style.left = newLeft + 'px';
+            noBtn.style.top = newTop + 'px';
+            
+            // D. Visuals
+            const randomText = noTexts[Math.floor(Math.random() * noTexts.length)];
+            noBtn.innerText = randomText;
+
+            // E. Set Cooldown (300ms)
+            isMoving = true;
+            setTimeout(() => { isMoving = false; }, 300);
+        }
+
+        // --- EVENTS (Throttled) ---
+        
+        // Desktop Proximity
+        if (window.matchMedia("(pointer: fine)").matches) {
+            document.addEventListener('mousemove', (e) => {
+                if (isMoving) return; // Don't calculate if locked
+
+                const rect = noBtn.getBoundingClientRect();
+                const btnCenterX = rect.left + rect.width / 2;
+                const btnCenterY = rect.top + rect.height / 2;
+
+                const distance = Math.sqrt(
+                    Math.pow(e.clientX - btnCenterX, 2) + 
+                    Math.pow(e.clientY - btnCenterY, 2)
+                );
+
+                if (distance < 100) runAway();
+            });
+        }
+
+        // Mobile Touch
+        noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); runAway(); });
+        noBtn.addEventListener('click', (e) => { e.preventDefault(); runAway(); });
+
+        // Win State
+        yesBtn.addEventListener('click', () => {
+            if (isRunningAway) noBtn.remove();
+            questionCard.classList.add('hidden');
+            successCard.classList.remove('hidden');
+            
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        });
+    </script>
+</body>
+</html>
